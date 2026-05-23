@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAI — Programa Avaliador de Imóveis</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0}
+ :root{
+   --bg:#F5F2EC;
+   --surface:#FDFBF7;
+   --border:#DDD8CE;
+   --accent:#346F78;
+   --accent2:#C8A96E;
+   --text:#1C1C1A;
+   --muted:#6B6860;
+   --danger:#B84040;
+   --success:#346F78;
+   --info:#1A4A6E;
+   --radius:10px;
+   --shadow:0 2px 12px rgba(0,0,0,0.07);
+ }
+ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+ 
+ /* HEADER */
+ header{background:var(--accent);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.18)}
+ .logo{font-family:'DM Serif Display',serif;color:#fff;font-size:1.35rem;letter-spacing:0.01em}
+ .logo span{color:var(--accent2)}
+ .header-sub{font-size:12px;color:rgba(255,255,255,0.5);font-weight:300;margin-left:0.75rem;letter-spacing:0.03em}
+ 
+ /* NAV TABS */
+ nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 2rem;gap:0}
+ nav button{background:none;border:none;border-bottom:2.5px solid transparent;padding:0.85rem 1.4rem;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.15s;letter-spacing:0.01em}
+ nav button:hover{color:var(--text)}
+ nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+ 
+ /* LAYOUT */
+ main{max-width:1100px;margin:0 auto;padding:2rem}
+ .pane{display:none}
+ .pane.active{display:block}
+ 
+ /* CARDS */
+ .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow);margin-bottom:1.25rem}
+ .card-title{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--accent);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem}
+ .card-title::before{content:'';width:3px;height:1.1em;background:var(--accent2);border-radius:2px;display:inline-block}
+ 
+ /* FORM */
+ .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+ .form-grid.wide{grid-template-columns:1fr 1fr}
+ .field{display:flex;flex-direction:column;gap:5px}
+ .field.full{grid-column:1/-1}
+ label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em}
+ input,select,textarea{font-family:'DM Sans',sans-serif;font-size:14px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);transition:border 0.15s;outline:none;width:100%}
+ input:focus,select:focus{border-color:var(--accent)}
+ input[readonly]{background:var(--bg);color:var(--muted)}
+ textarea{resize:vertical;min-height:70px}
+ 
+ /* BUTTONS */
+ .btn{font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;padding:9px 18px;border-radius:8px;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s}
+ .btn-primary{background:var(--accent);color:#fff}
+ .btn-primary:hover{background:#346F78}
+ .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+ .btn-ghost:hover{background:var(--bg);color:var(--text)}
+ .btn-danger{background:transparent;color:var(--danger);border:1px solid #e8c5c5}
+ .btn-danger:hover{background:#fdf0f0}
+ .btn-gold{background:var(--accent2);color:#3a2800;font-weight:600}
+ .btn-gold:hover{background:#d4b578}
+ .btn-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem}
+ 
+ /* TABLE */
+ .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+ table{width:100%;border-collapse:collapse;font-size:13.5px}
+ th{background:var(--accent);color:#fff;padding:10px 12px;text-align:left;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap}
+ td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+ tr:last-child td{border-bottom:none}
+ tr:hover td{background:#f9f7f3}
+ .badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:0.03em}
+ .badge-ok{background:#d4edda;color:#346F78}
+ .badge-out-high{background:#fde8d8;color:#8a3a10}
+ .badge-out-low{background:#fde8d8;color:#8a3a10}
+ .badge-alvo{background:#dce8f5;color:#0c3d6b}
+ .btn-icon{background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:4px 6px;border-radius:6px;transition:all 0.1s}
+ .btn-icon:hover{color:var(--danger);background:#fdf0f0}
+ 
+ /* METRIC CARDS */
+ .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-top:1.25rem}
+ .metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.3rem}
+ .metric-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin-bottom:5px}
+ .metric-value{font-family:'DM Serif Display',serif;font-size:1.55rem;color:var(--text)}
+ .metric.highlight{background:var(--accent);border-color:var(--accent)}
+ .metric.highlight .metric-label{color:rgba(255,255,255,0.65)}
+ .metric.highlight .metric-value{color:#fff}
+ .metric.gold{background:#fdf6e3;border-color:#e8d5a3}
+ .metric.gold .metric-value{color:#7a4f00}
+ 
+ /* SUMMARY */
+ .summary-box{background:linear-gradient(135deg,#346F78 0%,#346F78 100%);border-radius:var(--radius);padding:2rem;color:#fff;margin-bottom:1.25rem;position:relative;overflow:hidden}
+ .summary-box::after{content:'AEM';position:absolute;right:1.5rem;bottom:-0.5rem;font-family:'DM Serif Display',serif;font-size:6rem;color:rgba(255,255,255,0.05);line-height:1;pointer-events:none}
+ .summary-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,255,255,0.6);margin-bottom:6px}
+ .summary-value{font-family:'DM Serif Display',serif;font-size:2.5rem;color:#fff}
+ .summary-sub{font-size:13px;color:rgba(255,255,255,0.55);margin-top:4px}
+ 
+ /* HISTORY LIST */
+ .history-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;cursor:pointer;transition:all 0.15s}
+ .history-item:hover{border-color:var(--accent);background:#f5faf8}
+ .history-name{font-weight:500;font-size:14px}
+ .history-date{font-size:12px;color:var(--muted)}
+ .history-val{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--accent)}
+ 
+ /* EMPTY STATE */
+ .empty{text-align:center;padding:3rem 1rem;color:var(--muted)}
+ .empty-icon{font-size:2.5rem;margin-bottom:0.75rem;opacity:0.35}
+ .empty p{font-size:14px;margin-top:6px}
+ 
+ /* TOOLTIP */
+ .tip{font-size:11px;color:var(--muted);margin-top:3px}
+ 
+ /* SECTION DIVIDER */
+ .divider{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+ 
+ /* LOGIN SCREEN */
+ #login-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center}
+ .login-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:2.5rem 2rem;box-shadow:0 8px 32px rgba(0,0,0,0.12);width:100%;max-width:360px;text-align:center}
+ .login-logo{font-family:'DM Serif Display',serif;color:var(--accent);font-size:2rem;margin-bottom:0.25rem}
+ .login-logo span{color:var(--accent2)}
+ .login-sub{font-size:12px;color:var(--muted);margin-bottom:2rem;letter-spacing:0.04em}
+ .login-field{text-align:left;margin-bottom:1rem}
+ .login-field label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);display:block;margin-bottom:5px}
+ .login-field input{width:100%;padding:10px 14px;font-size:15px;border:1px solid var(--border);border-radius:8px;outline:none;transition:border 0.15s;font-family:'DM Sans',sans-serif}
+ .login-field input:focus{border-color:var(--accent)}
+ .login-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:0.5rem;transition:background 0.15s;letter-spacing:0.02em}
+ .login-btn:hover{background:#2a5c64}
+ .login-error{color:var(--danger);font-size:12.5px;margin-top:0.75rem;min-height:18px}
+
+ /* RESPONSIVE */
+ @media(max-width:600px){
+   main{padding:1rem}
+   nav button{padding:0.75rem 0.9rem;font-size:12.5px}
+   .summary-value{font-size:1.8rem}
+ }
+</style>
+</head>
+<body>
+ 
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">ZATOS<span>|</span>PAI</div>
+    <div class="login-sub">Programa Avaliador de Imóveis</div>
+    <div class="login-field">
+      <label>Usuário</label>
+      <input type="text" id="login-user" placeholder="Digite seu nome..." onkeydown="if(event.key==='Enter')document.getElementById('login-input').focus()">
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="login-input" placeholder="Digite a senha..." onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<header>
+ <div style="display:flex;align-items:baseline;gap:0.2rem">
+   <span class="logo">ZATOS<span>|</span>PAI</span>
+   <span class="header-sub">Programa Avaliador de Imóveis</span>
+ </div>
+ <div style="font-size:12px;color:rgba(255,255,255,0.4)" id="header-date"></div>
+</header>
+ 
+<nav>
+ <button class="active" onclick="showTab('comparativa')">Análise Comparativa</button>
+ <button onclick="showTab('evolutiva')">Análise Evolutiva</button>
+ <button onclick="showTab('resumo')">Resumo & Laudo</button>
+ <button onclick="showTab('historico')">Histórico</button>
+</nav>
+ 
+<main>
+ 
+<!-- ========== ABA 1: COMPARATIVA ========== -->
+<div class="pane active" id="pane-comparativa">
+ <div class="card">
+   <div class="card-title">Imóvel avaliado</div>
+   <div class="form-grid">
+     <div class="field full">
+       <label>Identificação / nome do imóvel</label>
+       <input type="text" id="alvo-nome" placeholder="Ex: Casa 01 Quadra 13 Setor Marrom — Blvd Lagoa">
+     </div>
+     <div class="field">
+       <label>Tipo</label>
+       <select id="alvo-tipo">
+         <option>Duplex</option>
+         <option>Linear</option>
+         <option>Padrão</option>
+         <option>Cobertura</option>
+         <option>Apartamento</option>
+         <option>Terreno</option>
+       </select>
+     </div>
+     <div class="field">
+       <label>Área (m²)</label>
+       <input type="number" id="alvo-area" placeholder="320">
+     </div>
+     <div class="field">
+       <label>Menor preço anunciado (R$)</label>
+       <input type="number" id="alvo-valor" placeholder="3500000">
+     </div>
+     <div class="field full">
+       <label>Observações sobre o alvo</label>
+       <input type="text" id="alvo-obs" placeholder="Ex: Rua sem saída, vista para a mata">
+     </div>
+   </div>
+ </div>
+ 
+ <div class="card">
+   <div class="card-title">Cadastrar imóvel comparável</div>
+   <div class="form-grid">
+     <div class="field full">
+       <label>Link do anúncio (opcional)</label>
+       <input type="text" id="comp-link" placeholder="https://www.vivareal.com.br/...">
+       <span class="tip">Cole o link e clique em "Preencher automaticamente" ou preencha manualmente.</span>
+     </div>
+     <div class="field full">
+       <label>Nome / identificação</label>
+       <input type="text" id="comp-nome" placeholder="Ex: Casa Blvd Lagoa #1">
+     </div>
+     <div class="field">
+       <label>Tipo</label>
+       <select id="comp-tipo">
+         <option>Duplex</option>
+         <option>Padrão</option>
+         <option>Cobertura</option>
+         <option>Apartamento</option>
+         <option>Terreno</option>
+       </select>
+     </div>
+     <div class="field">
+       <label>Área (m²)</label>
+       <input type="number" id="comp-area" placeholder="334">
+     </div>
+     <div class="field">
+       <label>Valor anunciado (R$)</label>
+       <input type="number" id="comp-valor" placeholder="2650000">
+     </div>
+     <div class="field">
+       <label>R$/m² (calculado)</label>
+       <input type="text" id="comp-rpm2" readonly placeholder="—">
+     </div>
+     <div class="field full">
+       <label>Observações</label>
+       <input type="text" id="comp-obs" placeholder="Ex: Retirar da média — maior valor">
+     </div>
+     <div class="field">
+       <label>Incluir na média?</label>
+       <select id="comp-incluir">
+         <option value="sim">Sim</option>
+         <option value="nao">Não (retirar)</option>
+       </select>
+     </div>
+   </div>
+   <div class="btn-bar">
+     <button class="btn btn-primary" onclick="addComparavel()">+ Adicionar imóvel</button>
+     <button class="btn btn-ghost" onclick="clearCompForm()">Limpar campos</button>
+   </div>
+ </div>
+ 
+ <div class="card">
+   <div class="card-title">Imóveis comparáveis cadastrados</div>
+   <div class="tbl-wrap">
+     <table id="tbl-comparaveis">
+       <thead>
+         <tr>
+           <th>Imóvel</th>
+           <th>Tipo</th>
+           <th>Área (m²)</th>
+           <th>Valor (R$)</th>
+           <th>R$/m²</th>
+           <th>Status</th>
+           <th>Obs</th>
+           <th></th>
+         </tr>
+       </thead>
+       <tbody id="tbody-comparaveis">
+         <tr><td colspan="8"><div class="empty"><div class="empty-icon">🏠</div><p>Nenhum imóvel cadastrado ainda.<br>Adicione imóveis comparáveis acima.</p></div></td></tr>
+       </tbody>
+     </table>
+   </div>
+   <div class="metrics" id="metrics-comparativa">
+     <div class="metric"><div class="metric-label">Qtd. na amostra</div><div class="metric-value" id="m-qtd">—</div></div>
+     <div class="metric"><div class="metric-label">Média R$/m²</div><div class="metric-value" id="m-media-rpm2">—</div></div>
+     <div class="metric"><div class="metric-label">Área média</div><div class="metric-value" id="m-media-area">—</div></div>
+     <div class="metric highlight"><div class="metric-label">Valor de mercado (180 dias)</div><div class="metric-value" id="m-mercado">—</div></div>
+     <div class="metric gold"><div class="metric-label">Preço rápido (90 dias)</div><div class="metric-value" id="m-rapido">—</div></div>
+   </div>
+ </div>
+</div>
+ 
+<!-- ========== ABA 2: EVOLUTIVA ========== -->
+<div class="pane" id="pane-evolutiva">
+ <div class="card">
+   <div class="card-title">Dados do terreno</div>
+   <div class="form-grid">
+     <div class="field">
+       <label>Valor do terreno (R$)</label>
+       <input type="number" id="ev-terreno" placeholder="680000" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>Área do terreno (m²)</label>
+       <input type="number" id="ev-terreno-area" placeholder="450" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>R$/m² do terreno (calculado)</label>
+       <input type="text" id="ev-terreno-rpm2" readonly placeholder="—">
+     </div>
+   </div>
+ </div>
+ 
+ <div class="card">
+   <div class="card-title">Custos de construção</div>
+   <div class="form-grid">
+     <div class="field">
+       <label>Área construída (m²)</label>
+       <input type="number" id="ev-area" placeholder="320" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>CUB alto padrão (R$/m²)</label>
+       <input type="number" id="ev-cub" placeholder="6500" oninput="calcEvolutiva()">
+       <span class="tip">Fonte: SINDUSCON-ES</span>
+     </div>
+     <div class="field">
+       <label>Estimativa piscina (R$)</label>
+       <input type="number" id="ev-piscina" placeholder="50000" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>Projeto arquitetônico (R$)</label>
+       <input type="number" id="ev-projeto" placeholder="50000" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>Outros custos (R$)</label>
+       <input type="number" id="ev-outros" placeholder="0" oninput="calcEvolutiva()">
+     </div>
+   </div>
+   <div class="metrics" style="margin-top:1rem">
+     <div class="metric"><div class="metric-label">Total construção</div><div class="metric-value" id="ev-total-construcao">—</div></div>
+     <div class="metric"><div class="metric-label">Terreno + construção</div><div class="metric-value" id="ev-total-bruto">—</div></div>
+   </div>
+ </div>
+ 
+ <div class="card">
+   <div class="card-title">Depreciação</div>
+   <div class="form-grid">
+     <div class="field">
+       <label>Idade do imóvel (anos)</label>
+       <input type="number" id="ev-idade" placeholder="3" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>Taxa de depreciação (% ao ano)</label>
+       <input type="number" id="ev-taxa-dep" placeholder="1" oninput="calcEvolutiva()">
+     </div>
+     <div class="field">
+       <label>Vida útil máxima (anos)</label>
+       <input type="number" id="ev-vida-util" placeholder="25" oninput="calcEvolutiva()">
+     </div>
+   </div>
+   <div class="metrics" style="margin-top:1rem">
+     <div class="metric"><div class="metric-label">Coeficiente de depreciação</div><div class="metric-value" id="ev-coef">—</div></div>
+     <div class="metric highlight"><div class="metric-label">Valor evolutivo corrigido</div><div class="metric-value" id="ev-valor-final">—</div></div>
+   </div>
+ </div>
+</div>
+ 
+<!-- ========== ABA 3: RESUMO ========== -->
+<div class="pane" id="pane-resumo">
+ <div class="summary-box">
+   <div class="summary-label">Valor recomendado de venda</div>
+   <div class="summary-value" id="res-recomendado">—</div>
+   <div class="summary-sub" id="res-sub">Preencha as duas análises para gerar o resumo.</div>
+ </div>
+ 
+ <div class="metrics" style="margin-bottom:1.25rem">
+   <div class="metric"><div class="metric-label">Valor comparativo (AEM)</div><div class="metric-value" id="res-comparativo">—</div></div>
+   <div class="metric"><div class="metric-label">Valor evolutivo</div><div class="metric-value" id="res-evolutivo">—</div></div>
+   <div class="metric gold"><div class="metric-label">Valor AEM corrigido (média)</div><div class="metric-value" id="res-aem">—</div></div>
+ </div>
+ 
+ <div class="card">
+   <div class="card-title">Dados para o laudo</div>
+   <div class="form-grid">
+     <div class="field">
+       <label>Nome do avaliador</label>
+       <input type="text" id="laudo-avaliador" placeholder="Ex: Rosângela Pereira CRECI-ES 00000">
+     </div>
+     <div class="field">
+       <label>Nome do cliente / solicitante</label>
+       <input type="text" id="laudo-cliente" placeholder="Ex: João da Silva">
+     </div>
+     <div class="field full">
+       <label>Endereço completo do imóvel avaliado</label>
+       <input type="text" id="laudo-endereco" placeholder="Ex: Rua das Flores, 123 — Boulevard da Lagoa, Serra/ES">
+     </div>
+     <div class="field full">
+       <label>Observações adicionais</label>
+       <textarea id="laudo-obs" placeholder="Informações adicionais que devem constar no laudo..."></textarea>
+     </div>
+   </div>
+   <div class="btn-bar">
+     <button class="btn btn-gold" onclick="gerarPDF()">⬇ Gerar Laudo PDF</button>
+     <button class="btn btn-primary" onclick="salvarAvaliacao()">💾 Salvar no histórico</button>
+     <button class="btn btn-ghost" onclick="novaAvaliacao()">+ Nova avaliação</button>
+   </div>
+ </div>
+</div>
+ 
+<!-- ========== ABA 4: HISTÓRICO ========== -->
+<div class="pane" id="pane-historico">
+ <div class="card">
+   <div class="card-title">Avaliações salvas</div>
+   <div id="historico-lista">
+     <div class="empty"><div class="empty-icon">📋</div><p>Nenhuma avaliação salva ainda.<br>Conclua uma análise e clique em "Salvar no histórico".</p></div>
+   </div>
+   <div class="btn-bar">
+     <button class="btn btn-danger" onclick="limparHistorico()">🗑 Limpar histórico</button>
+   </div>
+ </div>
+</div>
+ 
+</main>
+ 
+<script>
+// LOGIN
+const USUARIOS = {
+  'pedro rangel':    'AEM2026',
+  'pedro zanoteli':  'AEM2026',
+  'thiago santos':   'AEM2026',
+  'eduardo zanoteli':'AEM2026'
+};
+
+function doLogin(){
+  const user  = document.getElementById('login-user').value.trim().toLowerCase();
+  const senha = document.getElementById('login-input').value;
+  const err   = document.getElementById('login-error');
+
+  if(USUARIOS[user] && USUARIOS[user] === senha){
+    document.getElementById('login-screen').style.display='none';
+  } else {
+    err.textContent = 'Usuário ou senha incorretos. Tente novamente.';
+    document.getElementById('login-input').value='';
+    document.getElementById('login-input').focus();
+    setTimeout(()=>err.textContent='', 3000);
+  }
+}
+document.getElementById('login-user').focus();
+
+
+// ---- STATE ----
+let comparaveis = [];
+let evolutiva = {};
+let historico = JSON.parse(localStorage.getItem('aem_historico') || '[]');
+ 
+// ---- UTILS ----
+const R = v => v == null || isNaN(v) ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:0,maximumFractionDigits:0});
+const N = v => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits:0,maximumFractionDigits:0});
+const F = v => parseFloat(v) || 0;
+ 
+document.getElementById('header-date').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+ 
+// ---- TABS ----
+function showTab(name) {
+ document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+ document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+ document.getElementById('pane-' + name).classList.add('active');
+ const tabs = ['comparativa','evolutiva','resumo','historico'];
+ document.querySelectorAll('nav button')[tabs.indexOf(name)].classList.add('active');
+ if (name === 'resumo') updateResumo();
+ if (name === 'historico') renderHistorico();
+}
+ 
+// ---- COMPARATIVA ----
+document.getElementById('comp-area').addEventListener('input', updateRpm2);
+document.getElementById('comp-valor').addEventListener('input', updateRpm2);
+ 
+function updateRpm2() {
+ const a = F(document.getElementById('comp-area').value);
+ const v = F(document.getElementById('comp-valor').value);
+ document.getElementById('comp-rpm2').value = (a > 0 && v > 0) ? 'R$ ' + (v/a).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '';
+}
+ 
+function addComparavel() {
+ const link = document.getElementById('comp-link').value.trim();
+ const nome = document.getElementById('comp-nome').value.trim();
+ const tipo = document.getElementById('comp-tipo').value;
+ const area = F(document.getElementById('comp-area').value);
+ const valor = F(document.getElementById('comp-valor').value);
+ const obs = document.getElementById('comp-obs').value.trim();
+ const incluir = document.getElementById('comp-incluir').value === 'sim';
+ 
+ if (!nome && !link) { alert('Preencha pelo menos o nome ou link do imóvel.'); return; }
+ if (!area || !valor) { alert('Preencha área e valor do imóvel.'); return; }
+ 
+ comparaveis.push({ link, nome: nome || 'Imóvel ' + (comparaveis.length+1), tipo, area, valor, obs, incluir });
+ renderComparaveis();
+ clearCompForm();
+}
+ 
+function clearCompForm() {
+ ['comp-link','comp-nome','comp-area','comp-valor','comp-rpm2','comp-obs'].forEach(id => document.getElementById(id).value = '');
+ document.getElementById('comp-tipo').value = 'Duplex';
+ document.getElementById('comp-incluir').value = 'sim';
+}
+ 
+function removeComparavel(i) {
+ comparaveis.splice(i, 1);
+ renderComparaveis();
+}
+ 
+function toggleIncluir(i) {
+ comparaveis[i].incluir = !comparaveis[i].incluir;
+ renderComparaveis();
+}
+ 
+function renderComparaveis() {
+ const tbody = document.getElementById('tbody-comparaveis');
+ if (comparaveis.length === 0) {
+   tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="empty-icon">🏠</div><p>Nenhum imóvel cadastrado ainda.</p></div></td></tr>';
+   resetMetrics();
+   return;
+ }
+ 
+ tbody.innerHTML = comparaveis.map((c, i) => {
+   const rpm2 = c.area > 0 ? c.valor / c.area : 0;
+   const badge = c.incluir ? '<span class="badge badge-ok">Na amostra</span>' : '<span class="badge badge-out-high">Retirado</span>';
+   const nomeDisplay = c.link ? `<a href="${c.link}" target="_blank" style="color:var(--info);text-decoration:none;font-weight:500" title="${c.link}">${c.nome}</a>` : `<span style="font-weight:500">${c.nome}</span>`;
+   return `<tr>
+     <td>${nomeDisplay}</td>
+     <td>${c.tipo}</td>
+     <td style="text-align:right">${N(c.area)} m²</td>
+     <td style="text-align:right">${R(c.valor)}</td>
+     <td style="text-align:right">${R(Math.round(rpm2))}</td>
+     <td><span onclick="toggleIncluir(${i})" style="cursor:pointer" title="Clique para alternar">${badge}</span></td>
+     <td style="max-width:150px;font-size:12px;color:var(--muted)">${c.obs||'—'}</td>
+     <td><button class="btn-icon" onclick="removeComparavel(${i})" title="Remover">✕</button></td>
+   </tr>`;
+ }).join('');
+ 
+ calcComparativa();
+}
+ 
+function calcComparativa() {
+ const amostra = comparaveis.filter(c => c.incluir);
+ if (amostra.length === 0) { resetMetrics(); return; }
+ 
+ const rpms = amostra.map(c => c.area > 0 ? c.valor / c.area : 0);
+ const mediaRpm2 = rpms.reduce((a, b) => a + b, 0) / rpms.length;
+ const mediaArea = amostra.reduce((a, b) => a + b.area, 0) / amostra.length;
+ 
+ const alvoArea = F(document.getElementById('alvo-area').value) || mediaArea;
+ const valorMercado = mediaRpm2 * alvoArea;
+ const precoRapido = valorMercado * 0.94;
+ 
+ document.getElementById('m-qtd').textContent = amostra.length;
+ document.getElementById('m-media-rpm2').textContent = R(Math.round(mediaRpm2));
+ document.getElementById('m-media-area').textContent = N(Math.round(mediaArea)) + ' m²';
+ document.getElementById('m-mercado').textContent = R(Math.round(valorMercado));
+ document.getElementById('m-rapido').textContent = R(Math.round(precoRapido));
+}
+ 
+document.getElementById('alvo-area').addEventListener('input', calcComparativa);
+ 
+function resetMetrics() {
+ ['m-qtd','m-media-rpm2','m-media-area','m-mercado','m-rapido'].forEach(id => document.getElementById(id).textContent = '—');
+}
+ 
+// ---- EVOLUTIVA ----
+function calcEvolutiva() {
+ const terreno = F(document.getElementById('ev-terreno').value);
+ const terrenoArea = F(document.getElementById('ev-terreno-area').value);
+ const area = F(document.getElementById('ev-area').value);
+ const cub = F(document.getElementById('ev-cub').value);
+ const piscina = F(document.getElementById('ev-piscina').value);
+ const projeto = F(document.getElementById('ev-projeto').value);
+ const outros = F(document.getElementById('ev-outros').value);
+ const idade = F(document.getElementById('ev-idade').value);
+ const taxaDep = F(document.getElementById('ev-taxa-dep').value);
+ const vidaUtil = F(document.getElementById('ev-vida-util').value);
+ 
+ if (terreno > 0 && terrenoArea > 0) {
+   document.getElementById('ev-terreno-rpm2').value = 'R$ ' + (terreno/terrenoArea).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ }
+ 
+ const totalConstrucao = (area * cub) + piscina + projeto + outros;
+ const totalBruto = terreno + totalConstrucao;
+ 
+ document.getElementById('ev-total-construcao').textContent = totalConstrucao > 0 ? R(Math.round(totalConstrucao)) : '—';
+ document.getElementById('ev-total-bruto').textContent = totalBruto > 0 ? R(Math.round(totalBruto)) : '—';
+ 
+ if (totalBruto > 0 && idade > 0 && taxaDep > 0 && vidaUtil > 0) {
+   const coef = 1 - (taxaDep / 100) * idade;
+   const depreciacao = totalConstrucao * (1 - coef);
+   const valorFinal = totalBruto - depreciacao;
+   document.getElementById('ev-coef').textContent = (coef * 100).toFixed(1) + '%';
+   document.getElementById('ev-valor-final').textContent = R(Math.round(valorFinal));
+   evolutiva.valorFinal = valorFinal;
+ } else if (totalBruto > 0) {
+   document.getElementById('ev-coef').textContent = '100%';
+   document.getElementById('ev-valor-final').textContent = R(Math.round(totalBruto));
+   evolutiva.valorFinal = totalBruto;
+ } else {
+   document.getElementById('ev-coef').textContent = '—';
+   document.getElementById('ev-valor-final').textContent = '—';
+   evolutiva.valorFinal = 0;
+ }
+}
+ 
+// ---- RESUMO ----
+function updateResumo() {
+ const amostra = comparaveis.filter(c => c.incluir);
+ const alvoArea = F(document.getElementById('alvo-area').value);
+ let valComp = 0;
+ 
+ if (amostra.length > 0) {
+   const rpms = amostra.map(c => c.area > 0 ? c.valor / c.area : 0);
+   const mediaRpm2 = rpms.reduce((a, b) => a + b, 0) / rpms.length;
+   const area = alvoArea || amostra.reduce((a, b) => a + b.area, 0) / amostra.length;
+   valComp = mediaRpm2 * area;
+ }
+ 
+ const valEv = evolutiva.valorFinal || 0;
+ const aem = valComp > 0 && valEv > 0 ? (valComp + valEv) / 2 : (valComp || valEv);
+ const recomendado = aem * 0.94;
+ 
+ document.getElementById('res-comparativo').textContent = valComp > 0 ? R(Math.round(valComp)) : '—';
+ document.getElementById('res-evolutivo').textContent = valEv > 0 ? R(Math.round(valEv)) : '—';
+ document.getElementById('res-aem').textContent = aem > 0 ? R(Math.round(aem)) : '—';
+ document.getElementById('res-recomendado').textContent = recomendado > 0 ? R(Math.round(recomendado)) : '—';
+ 
+ const alvoNome = document.getElementById('alvo-nome').value.trim();
+ document.getElementById('res-sub').textContent = alvoNome ? alvoNome : 'Imóvel avaliado';
+}
+ 
+// ---- SALVAR ----
+function salvarAvaliacao() {
+ const nome = document.getElementById('alvo-nome').value.trim() || 'Avaliação sem nome';
+ updateResumo();
+ const recomendadoEl = document.getElementById('res-recomendado').textContent;
+ 
+ const item = {
+   id: Date.now(),
+   nome,
+   data: new Date().toLocaleDateString('pt-BR'),
+   recomendado: recomendadoEl,
+   comparaveis: [...comparaveis],
+   evolutiva: { ...evolutiva },
+   alvo: {
+     nome: document.getElementById('alvo-nome').value,
+     tipo: document.getElementById('alvo-tipo').value,
+     area: document.getElementById('alvo-area').value,
+     valor: document.getElementById('alvo-valor').value,
+     obs: document.getElementById('alvo-obs').value,
+   }
+ };
+ historico.unshift(item);
+ localStorage.setItem('aem_historico', JSON.stringify(historico));
+ alert('Avaliação salva com sucesso!');
+}
+ 
+function renderHistorico() {
+ const el = document.getElementById('historico-lista');
+ if (historico.length === 0) {
+   el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>Nenhuma avaliação salva ainda.</p></div>';
+   return;
+ }
+ el.innerHTML = historico.map((h, i) => `
+   <div class="history-item" onclick="carregarAvaliacao(${i})">
+     <div>
+       <div class="history-name">${h.nome}</div>
+       <div class="history-date">${h.data}</div>
+     </div>
+     <div style="text-align:right">
+       <div class="history-val">${h.recomendado}</div>
+       <div style="font-size:11px;color:var(--muted)">valor recomendado</div>
+     </div>
+   </div>
+ `).join('');
+}
+ 
+function carregarAvaliacao(i) {
+ const h = historico[i];
+ comparaveis = h.comparaveis || [];
+ evolutiva = h.evolutiva || {};
+ if (h.alvo) {
+   document.getElementById('alvo-nome').value = h.alvo.nome || '';
+   document.getElementById('alvo-tipo').value = h.alvo.tipo || 'Duplex';
+   document.getElementById('alvo-area').value = h.alvo.area || '';
+   document.getElementById('alvo-valor').value = h.alvo.valor || '';
+   document.getElementById('alvo-obs').value = h.alvo.obs || '';
+ }
+ renderComparaveis();
+ showTab('comparativa');
+ alert('Avaliação "' + h.nome + '" carregada com sucesso!');
+}
+ 
+function limparHistorico() {
+ if (confirm('Tem certeza que deseja apagar todo o histórico? Esta ação não pode ser desfeita.')) {
+   historico = [];
+   localStorage.removeItem('aem_historico');
+   renderHistorico();
+ }
+}
+ 
+function novaAvaliacao() {
+ if (confirm('Iniciar nova avaliação? Os dados atuais não salvos serão perdidos.')) {
+   comparaveis = [];
+   evolutiva = {};
+   ['alvo-nome','alvo-area','alvo-valor','alvo-obs','ev-terreno','ev-terreno-area','ev-terreno-rpm2','ev-area','ev-cub','ev-piscina','ev-projeto','ev-outros','ev-idade','ev-taxa-dep','ev-vida-util','ev-total-construcao','ev-total-bruto','ev-coef','ev-valor-final','laudo-avaliador','laudo-cliente','laudo-endereco','laudo-obs'].forEach(id => {
+     const el = document.getElementById(id);
+     if (el) el.value = '';
+   });
+   renderComparaveis();
+   showTab('comparativa');
+ }
+}
+ 
+// ---- GERAR PDF ----
+function gerarPDF() {
+ const { jsPDF } = window.jspdf;
+ const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+ 
+ const GREEN = [52, 111, 120];
+ const GOLD = [200, 169, 110];
+ const LIGHT = [245, 242, 236];
+ const DARK = [28, 28, 26];
+ const MUTED = [107, 104, 96];
+ 
+ const W = 210, M = 15;
+ 
+ // Header
+ doc.setFillColor(...GREEN);
+ doc.rect(0, 0, W, 28, 'F');
+ doc.setTextColor(255,255,255);
+ doc.setFont('helvetica','bold');
+ doc.setFontSize(16);
+ doc.text('AEM · AVALIAÇÃO DE IMÓVEIS', M, 12);
+ doc.setFont('helvetica','normal');
+ doc.setFontSize(9);
+ doc.setTextColor(200,200,180);
+ doc.text('Laudo de Avaliação Mercadológica', M, 19);
+ doc.text('Data: ' + new Date().toLocaleDateString('pt-BR'), W - M, 19, {align:'right'});
+ 
+ let y = 36;
+ 
+ // Identificação
+ const alvoNome = document.getElementById('alvo-nome').value || '—';
+ const alvoEndereco = document.getElementById('laudo-endereco').value || '—';
+ const alvoTipo = document.getElementById('alvo-tipo').value;
+ const alvoArea = document.getElementById('alvo-area').value || '—';
+ const alvoValorAnunciado = document.getElementById('alvo-valor').value;
+ const avaliador = document.getElementById('laudo-avaliador').value || '—';
+ const cliente = document.getElementById('laudo-cliente').value || '—';
+ const laudoObs = document.getElementById('laudo-obs').value || '';
+ 
+ doc.setFillColor(...LIGHT);
+ doc.rect(M, y, W - M*2, 32, 'F');
+ doc.setTextColor(...GREEN);
+ doc.setFont('helvetica','bold');
+ doc.setFontSize(10);
+ doc.text('IMÓVEL AVALIADO', M+4, y+7);
+ doc.setFont('helvetica','normal');
+ doc.setFontSize(9);
+ doc.setTextColor(...DARK);
+ doc.text('Nome/Identificação: ' + alvoNome, M+4, y+14);
+ doc.text('Endereço: ' + alvoEndereco, M+4, y+20);
+ doc.text('Tipo: ' + alvoTipo + '     Área: ' + alvoArea + ' m²', M+4, y+26);
+ 
+ y += 40;
+ 
+ // Solicitante / avaliador
+ doc.setFillColor(...LIGHT);
+ doc.rect(M, y, (W - M*2)/2 - 3, 18, 'F');
+ doc.setFillColor(...LIGHT);
+ doc.rect(M + (W - M*2)/2 + 3, y, (W - M*2)/2 - 3, 18, 'F');
+ 
+ doc.setTextColor(...MUTED);
+ doc.setFontSize(8);
+ doc.setFont('helvetica','bold');
+ doc.text('AVALIADOR', M+4, y+6);
+ doc.text('CLIENTE', M + (W-M*2)/2 + 7, y+6);
+ doc.setFont('helvetica','normal');
+ doc.setTextColor(...DARK);
+ doc.setFontSize(9);
+ doc.text(avaliador, M+4, y+13);
+ doc.text(cliente, M + (W-M*2)/2 + 7, y+13);
+ 
+ y += 26;
+ 
+ // Tabela comparáveis
+ if (comparaveis.length > 0) {
+   doc.setTextColor(...GREEN);
+   doc.setFont('helvetica','bold');
+   doc.setFontSize(10);
+   doc.text('1. ANÁLISE COMPARATIVA DE MERCADO', M, y);
+   doc.setDrawColor(...GOLD);
+   doc.setLineWidth(0.5);
+   doc.line(M, y+2, W-M, y+2);
+   y += 8;
+ 
+   const rows = comparaveis.map(c => [
+     c.nome.substring(0, 30),
+     c.tipo,
+     c.area + ' m²',
+     R(c.valor),
+     R(Math.round(c.area > 0 ? c.valor/c.area : 0)),
+     c.incluir ? 'Sim' : 'Não',
+     c.obs.substring(0, 25) || '—'
+   ]);
+ 
+   doc.autoTable({
+     startY: y,
+     head: [['Imóvel','Tipo','Área','Valor','R$/m²','Amostra','Obs']],
+     body: rows,
+     theme: 'grid',
+     headStyles: { fillColor: GREEN, fontSize: 8, fontStyle: 'bold', textColor: 255 },
+     bodyStyles: { fontSize: 8, textColor: DARK },
+     alternateRowStyles: { fillColor: [250, 248, 244] },
+     margin: { left: M, right: M },
+     columnStyles: { 0: { cellWidth: 45 }, 6: { cellWidth: 35 } }
+   });
+ 
+   y = doc.lastAutoTable.finalY + 6;
+ 
+   // Métricas comparativas
+   const amostra = comparaveis.filter(c => c.incluir);
+   if (amostra.length > 0) {
+     const rpms = amostra.map(c => c.area > 0 ? c.valor/c.area : 0);
+     const mediaRpm2 = rpms.reduce((a,b)=>a+b,0)/rpms.length;
+     const area = F(document.getElementById('alvo-area').value) || amostra.reduce((a,b)=>a+b.area,0)/amostra.length;
+     const valComp = mediaRpm2 * area;
+     const precoRapido = valComp * 0.94;
+ 
+     doc.setFontSize(8.5);
+     doc.setFont('helvetica','normal');
+     doc.setTextColor(...DARK);
+     doc.text('Média R$/m² (amostra): ' + R(Math.round(mediaRpm2)), M, y);
+     doc.text('Valor de mercado (180 dias): ' + R(Math.round(valComp)), M+70, y);
+     doc.text('Preço rápido (90 dias): ' + R(Math.round(precoRapido)), M+140, y);
+     y += 8;
+   }
+ }
+ 
+ // Evolutiva
+ if (evolutiva.valorFinal > 0) {
+   y += 4;
+   doc.setTextColor(...GREEN);
+   doc.setFont('helvetica','bold');
+   doc.setFontSize(10);
+   doc.text('2. ANÁLISE EVOLUTIVA', M, y);
+   doc.setDrawColor(...GOLD);
+   doc.line(M, y+2, W-M, y+2);
+   y += 8;
+ 
+   const terreno = F(document.getElementById('ev-terreno').value);
+   const area = F(document.getElementById('ev-area').value);
+   const cub = F(document.getElementById('ev-cub').value);
+   const piscina = F(document.getElementById('ev-piscina').value);
+   const projeto = F(document.getElementById('ev-projeto').value);
+   const outros = F(document.getElementById('ev-outros').value);
+   const idade = F(document.getElementById('ev-idade').value);
+   const taxaDep = F(document.getElementById('ev-taxa-dep').value);
+   const totalConst = (area*cub) + piscina + projeto + outros;
+ 
+   doc.autoTable({
+     startY: y,
+     head: [['Componente', 'Valor']],
+     body: [
+       ['Valor do Terreno', R(terreno)],
+       ['Custo de Construção (CUB alto padrão ' + R(cub) + '/m² × ' + N(area) + ' m²)', R(area*cub)],
+       ['Estimativa Piscina', R(piscina)],
+       ['Projeto Arquitetônico', R(projeto)],
+       ['Outros Custos', R(outros)],
+       ['Total Construção', R(Math.round(totalConst))],
+       ['Terreno + Construção', R(Math.round(terreno + totalConst))],
+       ['Depreciação (' + taxaDep + '% ao ano × ' + idade + ' anos)', '(' + R(Math.round(totalConst * (taxaDep/100) * idade)) + ')'],
+       ['Valor Evolutivo Corrigido', R(Math.round(evolutiva.valorFinal))],
+     ],
+     theme: 'grid',
+     headStyles: { fillColor: GREEN, fontSize: 8, fontStyle: 'bold', textColor: 255 },
+     bodyStyles: { fontSize: 8.5, textColor: DARK },
+     alternateRowStyles: { fillColor: [250, 248, 244] },
+     margin: { left: M, right: M },
+     columnStyles: { 0: { cellWidth: 130 }, 1: { halign: 'right' } }
+   });
+   y = doc.lastAutoTable.finalY + 8;
+ }
+ 
+ // Resumo final
+ updateResumo();
+ const amostra2 = comparaveis.filter(c => c.incluir);
+ let valComp2 = 0;
+ if (amostra2.length > 0) {
+   const rpms = amostra2.map(c => c.area > 0 ? c.valor/c.area : 0);
+   const mediaRpm2 = rpms.reduce((a,b)=>a+b,0)/rpms.length;
+   const area2 = F(document.getElementById('alvo-area').value) || amostra2.reduce((a,b)=>a+b.area,0)/amostra2.length;
+   valComp2 = mediaRpm2 * area2;
+ }
+ const valEv2 = evolutiva.valorFinal || 0;
+ const aem2 = valComp2 > 0 && valEv2 > 0 ? (valComp2 + valEv2)/2 : (valComp2 || valEv2);
+ const recomendado2 = aem2 * 0.94;
+ 
+ if (aem2 > 0) {
+   if (y > 230) { doc.addPage(); y = 20; }
+   doc.setTextColor(...GREEN);
+   doc.setFont('helvetica','bold');
+   doc.setFontSize(10);
+   doc.text('3. RESUMO E VALOR RECOMENDADO', M, y);
+   doc.setDrawColor(...GOLD);
+   doc.line(M, y+2, W-M, y+2);
+   y += 8;
+ 
+   doc.autoTable({
+     startY: y,
+     body: [
+       ['Valor Comparativo (AEM)', R(Math.round(valComp2))],
+       ['Valor Evolutivo', R(Math.round(valEv2))],
+       ['Valor AEM Corrigido (média)', R(Math.round(aem2))],
+     ],
+     theme: 'grid',
+     bodyStyles: { fontSize: 9, textColor: DARK },
+     alternateRowStyles: { fillColor: [250,248,244] },
+     margin: { left: M, right: M },
+     columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } }
+   });
+   y = doc.lastAutoTable.finalY + 4;
+ 
+   doc.setFillColor(...GREEN);
+   doc.rect(M, y, W-M*2, 16, 'F');
+   doc.setTextColor(255,255,255);
+   doc.setFont('helvetica','bold');
+   doc.setFontSize(11);
+   doc.text('VALOR RECOMENDADO DE VENDA', M+4, y+7);
+   doc.setFontSize(13);
+   doc.text(R(Math.round(recomendado2)), W-M-4, y+7, {align:'right'});
+   doc.setFont('helvetica','normal');
+   doc.setFontSize(7.5);
+   doc.setTextColor(200,220,210);
+   doc.text('Calculado como 94% do Valor AEM Corrigido', M+4, y+13);
+   y += 22;
+ 
+   if (alvoValorAnunciado) {
+     const anunciado = F(alvoValorAnunciado);
+     const diff = ((anunciado - recomendado2) / recomendado2 * 100);
+     doc.setFontSize(8.5);
+     doc.setTextColor(...MUTED);
+     doc.setFont('helvetica','normal');
+     doc.text('Menor preço anunciado: ' + R(anunciado) + '   |   Diferença: ' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + '% em relação ao valor recomendado', M, y);
+     y += 7;
+   }
+ }
+ 
+ // Obs
+ if (laudoObs) {
+   y += 4;
+   doc.setFont('helvetica','bold');
+   doc.setFontSize(9);
+   doc.setTextColor(...GREEN);
+   doc.text('Observações:', M, y);
+   doc.setFont('helvetica','normal');
+   doc.setTextColor(...DARK);
+   y += 5;
+   const lines = doc.splitTextToSize(laudoObs, W-M*2);
+   doc.text(lines, M, y);
+   y += lines.length * 4.5 + 4;
+ }
+ 
+ // Footer
+ const pageCount = doc.internal.getNumberOfPages();
+ for (let p = 1; p <= pageCount; p++) {
+   doc.setPage(p);
+   doc.setFillColor(...LIGHT);
+   doc.rect(0, 287, W, 10, 'F');
+   doc.setFont('helvetica','normal');
+   doc.setFontSize(7.5);
+   doc.setTextColor(...MUTED);
+   doc.text('PAI · Programa Avaliador de Imóveis', M, 293);
+   doc.text('Página ' + p + ' de ' + pageCount, W-M, 293, {align:'right'});
+ }
+ 
+ const nomeArq = (document.getElementById('alvo-nome').value || 'avaliacao').replace(/[^a-zA-Z0-9\u00C0-\u017E\s]/g,'').trim().replace(/\s+/g,'_');
+ doc.save('Laudo_AEM_' + nomeArq + '.pdf');
+}
+ 
+renderHistorico();
+</script>
+</body>
+</html>
+ 
+
